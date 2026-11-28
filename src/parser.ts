@@ -125,7 +125,10 @@ const handleFieldsArrayOfObjects = ($fields: any) => {
       fields,
       ($obj, field) => {
         if (hasUnifiedProps({ fields: { field } }) && !has(field, FieldPropsEnum.name)) return undefined;
-        return Object.assign($obj, { [field.name]: field });
+        // the name becomes the key, so a definition with only a name is an
+        // empty definition, not a nested value holding the name
+        const isOnlyName = Object.keys(field).length === 1 && has(field, FieldPropsEnum.name);
+        return Object.assign($obj, { [field.name]: isOnlyName ? {} : field });
       },
       {}
     );
