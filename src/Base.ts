@@ -570,13 +570,15 @@ export default abstract class Base<
         // an array provided for a field which is not an array container
         // and has no nested fields is the field value itself (not a set of
         // nested fields); a field with nested fields reads its value from
-        // them, so the array has to be applied to them
+        // them, so the array has to be applied to them, and so does an
+        // incremental field whose nested fields were all removed
         const $rawValue = get(raw, $path);
         const $absPath = [this.path ?? "", $path].join(".").replace(/^\.+/, "");
         if (
           Array.isArray($rawValue) &&
           !this.isArrayContainer($absPath) &&
-          !$field.hasNestedFields
+          !$field.hasNestedFields &&
+          !$field.incremental
         ) {
           $field.value = parseInput(
             applyInputConverterOnUpdate ? $field.$input : (val) => val,
