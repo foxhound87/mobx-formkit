@@ -314,7 +314,7 @@ const bindings = {
 | **Validation triggers** | `validateOnInit` (true), `validateOnBlur` (true), `validateOnChange` (false), `validateOnSubmit` (true), `validateOnClear` (false), `validateOnReset` (false), `validateOnRestore` (false)                     |
 | **Error display**       | `showErrorsOnInit` (false), `showErrorsOnBlur` (true), `showErrorsOnChange` (true), `showErrorsOnSubmit` (true), `showErrorsOnClear` (false), `showErrorsOnReset` (true), `showErrorsOnRestore` (false)      |
 | **Debounce**            | `validationDebounceWait` (250ms), `validationDebounceOptions` `{ leading: false, trailing: true }`                                                                                                                             |
-| **Strict modes**        | `strictSelect` (true), `strictDelete` (true), `strictSet` (false), `strictUpdate` (false)                                                                                                                                      |
+| **Strict modes**        | `strictSelect` (true), `strictDelete` (true), `strictSet` (false), `strictUpdate` (false), `strictArrayFields` (false)                                                                                                                                      |
 | **Converters**          | `applyInputConverterOnInit` (true), `applyInputConverterOnSet` (true), `applyInputConverterOnUpdate` (true)                                                                                                                    |
 | **Retrieval**           | `retrieveOnlyDirtyFieldsValues` (false), `retrieveOnlyEnabledFieldsValues` (false), `softDelete` (false), `retrieveNullifiedEmptyStrings` (false), `removeNullishValuesInArrays` (false)                                       |
 | **Validation**          | `stopValidationOnError` (false), `resetValidationBeforeValidate` (true), `validateDisabledFields` (false), `validateDeletedFields` (false), `validatePristineFields` (true), `validationPluginsOrder` (undefined)              |
@@ -671,6 +671,7 @@ All properties you can define per field:
 
 - **Unified mode** is simplest for flat, simple forms. **For nested fields and arrays of objects, prefer separated mode** — define paths via `struct` and props via parallel objects. This avoids deeply nested unified objects and makes definitions cleaner.
 - **Use `struct`** in separated mode to explicitly define the shape when `fallback: false`.
+- **Declare every array field**: `items[]` for nested fields, `items` for an array value. An undeclared array is read from the data, so its shape depends on the first value written. `strictArrayFields: true` makes an undeclared array throw.
 - **Dynamic arrays**: use `form.$('items').add({ name: 'newItem' })` and `form.$('items').del('0')`.
 - **Sortable lists**: `form.$('items').move(oldIndex, newIndex)` — integrated with drag-and-drop.
 - **Nested forms**: use `composer()` for independent form instances in wizards.
@@ -693,6 +694,7 @@ All properties you can define per field:
 | **`softDelete`** | Requires the `softDelete: true` option; deleted fields are excluded from `values()`. |
 | **`fallback: false`** | Missing fields from the struct won't be auto-created. Useful for strict schemas. |
 | **`strictSelect: true`** (default) | Throws on invalid field paths — catch or disable for dynamic paths. |
+| **`strictArrayFields: true`** | Throws when an array creates a field the form does not declare. Declare `items[]` for nested fields or `items` for an array value. |
 | **`fallbackValue`** | Controls the default empty value (`''` by default; can be `null`, `undefined`, `0`). |
 
 ---

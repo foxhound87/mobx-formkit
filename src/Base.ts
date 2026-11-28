@@ -367,6 +367,10 @@ export default abstract class Base<
       $autoComplete: _try(SeparatedPropsMode.autoComplete),
     };
 
+    if (this.state.options.get(OptionsEnum.strictArrayFields, this)) {
+      this.checkArrayFieldDeclared(path, struct, data, props.$value);
+    }
+
     const field = this.state.form.makeField(
       {
         key,
@@ -1084,6 +1088,51 @@ export default abstract class Base<
     return struct.some(
       (s: any) => typeof s === "string" && s.startsWith(`${structPath}[]`),
     );
+  }
+
+  /**
+    Throws when an array creates a field that the struct does not declare:
+    the array could be either a set of nested fields or an array value
+  */
+  checkArrayFieldDeclared(
+    path: string,
+    struct: string,
+    data: any,
+    value: any,
+  ): void {
+    // a field defined in unified mode is declared by its definition
+    if (has(data, FieldPropsEnum.name)) return;
+
+    const $fields = data?.[FieldPropsEnum.fields];
+    const isArray =
+      Array.isArray(value) ||
+      Array.isArray($fields) ||
+      (isPlainObject($fields) &&
+        Object.keys($fields).length > 0 &&
+        Object.keys($fields).every((k) => /^\d+$/.test(k)));
+    if (!isArray) return;
+
+    if (this.declaresPath(path)) return;
+
+    throw new Error(
+      `The array field "${path}" is not declared. Declare "${struct}[]" for nested fields or "${struct}" for an array value.`,
+    );
+  }
+
+  /**
+    Checks if the struct declares the path, or any field nested under it
+  */
+  declaresPath(path: string): boolean {
+    const struct = this.state.struct();
+    const structPath = pathToStruct(path);
+    return (Array.isArray(struct) ? struct : Object.values(struct ?? {}))
+      .filter((s: any) => typeof s === "string")
+      .some(
+        (s: string) =>
+          s === structPath ||
+          s.startsWith(`${structPath}.`) ||
+          s.startsWith(`${structPath}[]`),
+      );
   }
 
   /**

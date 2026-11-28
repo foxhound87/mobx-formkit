@@ -41,6 +41,7 @@ export default class Options implements OptionsInterface {
     validatePristineFields: true,
     strictSet: false,
     strictUpdate: false,
+    strictArrayFields: false,
     strictDelete: true,
     strictSelect: true,
     softDelete: false,
