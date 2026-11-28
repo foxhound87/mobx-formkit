@@ -693,6 +693,7 @@ All properties you can define per field:
 | **`softDelete`** | Requires the `softDelete: true` option; deleted fields are excluded from `values()`. |
 | **`fallback: false`** | Missing fields from the struct won't be auto-created. Useful for strict schemas. |
 | **`strictSelect: true`** (default) | Throws on invalid field paths — catch or disable for dynamic paths. |
+| **`strictUpdate: true`** | `update()` throws for a path the form does not declare. Items of a declared array container are still created. |
 | **`fallbackValue`** | Controls the default empty value (`''` by default; can be `null`, `undefined`, `0`). |
 
 ---

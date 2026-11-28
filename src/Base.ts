@@ -557,7 +557,15 @@ export default abstract class Base<
         OptionsEnum.strictUpdate,
         this,
       );
-      const $field = this.select($path, null, strictUpdate);
+      const $field = this.select($path, null, false);
+      const $absPath = [this.path ?? "", $path].join(".").replace(/^\.+/, "");
+      // strictUpdate rejects only the fields the struct does not declare, so
+      // the items of a declared array container can still be created
+      if ($field == null && strictUpdate && !this.declaresPath($absPath)) {
+        throw new Error(
+          `The field is not declared, so update() cannot create it (${$absPath})`,
+        );
+      }
       const $container =
         this.select(path, null, false) ||
         this.state.form.select(this.path ?? "", null, false);
@@ -572,7 +580,6 @@ export default abstract class Base<
         // nested fields); a field with nested fields reads its value from
         // them, so the array has to be applied to them
         const $rawValue = get(raw, $path);
-        const $absPath = [this.path ?? "", $path].join(".").replace(/^\.+/, "");
         if (
           Array.isArray($rawValue) &&
           !this.isArrayContainer($absPath) &&
@@ -1084,6 +1091,22 @@ export default abstract class Base<
     return struct.some(
       (s: any) => typeof s === "string" && s.startsWith(`${structPath}[]`),
     );
+  }
+
+  /**
+    Checks if the struct declares the path, or any field nested under it
+  */
+  declaresPath(path: string): boolean {
+    const struct = this.state.struct();
+    const structPath = pathToStruct(path);
+    return (Array.isArray(struct) ? struct : Object.values(struct ?? {}))
+      .filter((s: any) => typeof s === "string")
+      .some(
+        (s: string) =>
+          s === structPath ||
+          s.startsWith(`${structPath}.`) ||
+          s.startsWith(`${structPath}[]`),
+      );
   }
 
   /**
