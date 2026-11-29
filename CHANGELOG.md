@@ -1,3 +1,10 @@
+## 1.4.1 (2026-11-29)
+
+### Fixes
+
+- fix: `update()` refills an array container that an earlier `update()` created and a later one emptied. The container keeps its nested fields instead of storing the new array as a single value, so the items are not lost
+- fix: a field defined with only a `name` in array syntax (`fields: [{ name: 'title' }]`) is an empty definition, as `{ title: {} }` already was, instead of a nested value holding the `name` key. **Behavior change:** its value is now the empty value (`''`) instead of `{ name: 'title' }`
+
 ## 1.4.0 (2026-11-26)
 
 ### Features
