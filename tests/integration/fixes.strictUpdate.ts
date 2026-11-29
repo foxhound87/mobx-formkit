@@ -6,7 +6,7 @@ describe("strictUpdate option", () => {
 
   describe("with separated fields", () => {
     const newForm = () =>
-      new Form({ fields: ["title", "accounts[]", "accounts[].id"] }, { options });
+      new Form({ fields: ["title", "members[]", "members[].id"] }, { options });
 
     it("updates a declared field", () => {
       const form = newForm();
@@ -19,9 +19,9 @@ describe("strictUpdate option", () => {
     it("creates the items of a declared array container", () => {
       const form = newForm();
 
-      form.update({ accounts: [{ id: 1 }, { id: 2 }] });
+      form.update({ members: [{ id: 1 }, { id: 2 }] });
 
-      expect(form.values().accounts).to.deep.equal([{ id: 1 }, { id: 2 }]);
+      expect(form.values().members).to.deep.equal([{ id: 1 }, { id: 2 }]);
     });
 
     it("throws for a field that is not declared", () => {
@@ -34,10 +34,10 @@ describe("strictUpdate option", () => {
 
     it("throws for a field that is not declared inside an existing item", () => {
       const form = newForm();
-      form.update({ accounts: [{ id: 1 }] });
+      form.update({ members: [{ id: 1 }] });
 
-      expect(() => form.update({ accounts: [{ id: 1, owner: "A" }] })).to.throw(
-        'The field is not declared, so update() cannot create it (accounts.0.owner)',
+      expect(() => form.update({ members: [{ id: 1, lastname: "A" }] })).to.throw(
+        'The field is not declared, so update() cannot create it (members.0.lastname)',
       );
     });
   });
@@ -81,10 +81,10 @@ describe("strictUpdate option", () => {
   });
 
   it("is off by default", () => {
-    const form = new Form({ fields: ["accounts[]", "accounts[].id"] });
+    const form = new Form({ fields: ["members[]", "members[].id"] });
 
-    form.update({ accounts: [{ id: 1, owner: "A" }] });
+    form.update({ members: [{ id: 1, lastname: "A" }] });
 
-    expect(form.$("accounts.0.owner").value).to.equal("A");
+    expect(form.$("members.0.lastname").value).to.equal("A");
   });
 });
