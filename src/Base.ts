@@ -13,6 +13,7 @@ import {
   forIn,
   get,
   has,
+  isEmpty,
   isPlainObject,
   merge,
   set,
@@ -280,13 +281,28 @@ export default abstract class Base<
     let fields;
     fields = prepareFieldsData(initial, this.state.strict, fallback);
     fields = mergeSchemaDefaults(fields, (this as any).validator);
+    // the values the fields were built from: a field declared without nested
+    // fields takes its object or array from them whole instead of being split
+    // into nested fields (a field holds its own value as $value)
+    const values = initial?.values ?? (this as any).$value;
 
     // create fields
     forIn(fields, (field, key) => {
       const path = $path(key);
       const $f = this.select(path, null, false);
       if ($f == null) {
-        if (fallback) {
+        const value = get(values, key);
+        if (
+          field?.fields != null &&
+          value !== null &&
+          typeof value === "object" &&
+          !((Array.isArray(value) || isPlainObject(value)) && isEmpty(value)) &&
+          !/^\d+$/.test(String(key)) &&
+          this.declaresPlainField(path)
+        ) {
+          const { fields: _nested, ...definition } = field;
+          this.initField(key, path, definition, update, value);
+        } else if (fallback) {
           this.initField(key, path, field, update);
         } else {
           const structPath = pathToStruct(path);
@@ -579,6 +595,32 @@ export default abstract class Base<
           !this.isArrayContainer($absPath) &&
           !$field.hasNestedFields &&
           !$field.incremental
+        ) {
+          $field.value = parseInput(
+            applyInputConverterOnUpdate ? $field.$input : (val) => val,
+            {
+              fallbackValueOption: this.state.options.get(
+                OptionsEnum.fallbackValue,
+                this,
+              ),
+              separated: $rawValue,
+            },
+          );
+          return;
+        }
+
+        // an object provided for a field declared without nested fields is
+        // the field value itself, as it is when given to the constructor or
+        // to set(); only a field with nested fields reads it from them
+        if (
+          $rawValue !== null &&
+          typeof $rawValue === "object" &&
+          !Array.isArray($rawValue) &&
+          !(isPlainObject($rawValue) && isEmpty($rawValue)) &&
+          !$field.hasNestedFields &&
+          !$field.incremental &&
+          !/^\d+$/.test(String($key)) &&
+          !this.declaresNestedFields($absPath)
         ) {
           $field.value = parseInput(
             applyInputConverterOnUpdate ? $field.$input : (val) => val,
@@ -1086,6 +1128,33 @@ export default abstract class Base<
     return struct.some(
       (s: any) => typeof s === "string" && s.startsWith(`${structPath}[]`),
     );
+  }
+
+  /**
+    Checks if the struct declares the path itself and nothing under it
+  */
+  declaresPlainField(path: string): boolean {
+    const $struct = this.state.struct();
+    const structPath = pathToStruct(path);
+    return (
+      (Array.isArray($struct) ? $struct : Object.values($struct)).includes(
+        structPath,
+      ) && !this.declaresNestedFields(path)
+    );
+  }
+
+  /**
+    Checks if the struct declares nested fields under the path
+  */
+  declaresNestedFields(path: string): boolean {
+    const $struct = this.state.struct();
+    const structPath = pathToStruct(path);
+    return (Array.isArray($struct) ? $struct : Object.values($struct))
+      .filter((s: any) => typeof s === "string")
+      .some(
+        (s: string) =>
+          s.startsWith(`${structPath}.`) || s.startsWith(`${structPath}[]`),
+      );
   }
 
   /**
