@@ -6,19 +6,19 @@ describe("strictArrayFields option", () => {
   const notDeclared = (path: string) => `The array field "${path}" is not declared`;
 
   it("throws when update() creates an undeclared field from an empty array", () => {
-    const form = new Form({ fields: ["accounts[]"] }, { options });
+    const form = new Form({ fields: ["members[]"] }, { options });
 
-    expect(() => form.update({ accounts: [{ id: 1, overrides: [] }] })).to.throw(
-      notDeclared("accounts.0.overrides"),
+    expect(() => form.update({ members: [{ id: 1, hobbies: [] }] })).to.throw(
+      notDeclared("members.0.hobbies"),
     );
   });
 
   it("throws when update() creates an undeclared field from an array of objects", () => {
-    const form = new Form({ fields: ["accounts[]"] }, { options });
+    const form = new Form({ fields: ["members[]"] }, { options });
 
     expect(() =>
-      form.update({ accounts: [{ id: 1, overrides: [{ code: "A" }] }] }),
-    ).to.throw(notDeclared("accounts.0.overrides"));
+      form.update({ members: [{ id: 1, hobbies: [{ name: "A" }] }] }),
+    ).to.throw(notDeclared("members.0.hobbies"));
   });
 
   it("throws when the initial values hold an undeclared array", () => {
@@ -28,20 +28,20 @@ describe("strictArrayFields option", () => {
   });
 
   it("throws when add() creates an undeclared array inside the new item", () => {
-    const form = new Form({ fields: ["attrs[]"] }, { options });
+    const form = new Form({ fields: ["members[]"] }, { options });
 
     expect(() =>
-      form.$("attrs").add({ fields: { label: "L", options: [{ label: "o", value: 1 }] } }),
-    ).to.throw(notDeclared("attrs.0.options"));
+      form.$("members").add({ fields: { name: "Ann", hobbies: [{ name: "chess" }] } }),
+    ).to.throw(notDeclared("members.0.hobbies"));
   });
 
   it("accepts an array declared as nested fields", () => {
-    const form = new Form({ fields: ["accounts[]", "accounts[].overrides[]"] }, { options });
+    const form = new Form({ fields: ["members[]", "members[].hobbies[]"] }, { options });
 
-    form.update({ accounts: [{ id: 1, overrides: [] }] });
-    form.update({ accounts: [{ id: 1, overrides: [{ code: "A" }] }] });
+    form.update({ members: [{ id: 1, hobbies: [] }] });
+    form.update({ members: [{ id: 1, hobbies: [{ name: "A" }] }] });
 
-    expect(form.$("accounts.0.overrides.0.code").value).to.equal("A");
+    expect(form.$("members.0.hobbies.0.name").value).to.equal("A");
   });
 
   it("accepts an array declared as an array value", () => {
@@ -56,8 +56,8 @@ describe("strictArrayFields option", () => {
   });
 
   it("is off by default", () => {
-    const form = new Form({ fields: ["accounts[]"] });
+    const form = new Form({ fields: ["members[]"] });
 
-    expect(() => form.update({ accounts: [{ id: 1, overrides: [] }] })).not.to.throw();
+    expect(() => form.update({ members: [{ id: 1, hobbies: [] }] })).not.to.throw();
   });
 });
