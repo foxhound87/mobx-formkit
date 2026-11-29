@@ -577,7 +577,15 @@ export default abstract class Base<
         OptionsEnum.strictUpdate,
         this,
       );
-      const $field = this.select($path, null, strictUpdate);
+      const $field = this.select($path, null, false);
+      const $absPath = [this.path ?? "", $path].join(".").replace(/^\.+/, "");
+      // strictUpdate rejects only the fields the struct does not declare, so
+      // the items of a declared array container can still be created
+      if ($field == null && strictUpdate && !this.declaresPath($absPath)) {
+        throw new Error(
+          `The field is not declared, so update() cannot create it (${$absPath})`,
+        );
+      }
       const $container =
         this.select(path, null, false) ||
         this.state.form.select(this.path ?? "", null, false);
@@ -593,7 +601,6 @@ export default abstract class Base<
         // them, so the array has to be applied to them, and so does an
         // incremental field whose nested fields were all removed
         const $rawValue = get(raw, $path);
-        const $absPath = [this.path ?? "", $path].join(".").replace(/^\.+/, "");
         if (
           Array.isArray($rawValue) &&
           !this.isArrayContainer($absPath) &&

@@ -695,6 +695,7 @@ All properties you can define per field:
 | **`fallback: false`** | Missing fields from the struct won't be auto-created. Useful for strict schemas. |
 | **`strictSelect: true`** (default) | Throws on invalid field paths — catch or disable for dynamic paths. |
 | **`strictArrayFields: true`** | Throws when an array creates a field the form does not declare. Declare `items[]` for nested fields or `items` for an array value. |
+| **`strictUpdate: true`** | `update()` throws for a path the form does not declare. Items of a declared array container are still created. |
 | **`fallbackValue`** | Controls the default empty value (`''` by default; can be `null`, `undefined`, `0`). |
 
 ---
