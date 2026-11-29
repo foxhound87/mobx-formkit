@@ -248,16 +248,16 @@ describe("Array fields — update / reset / sync / add", () => {
     });
 
     it("refills an array created by an earlier update() after it was emptied", () => {
-      const form = new Form({ fields: ["accounts[]"] });
+      const form = new Form({ fields: ["members[]"] });
 
-      form.update({ accounts: [{ id: 1, overrides: [{ id: 10, code: "A" }] }] });
-      form.update({ accounts: [{ id: 1, overrides: [] }] });
-      form.update({ accounts: [{ id: 1, overrides: [{ id: 11, code: "B" }] }] });
+      form.update({ members: [{ id: 1, hobbies: [{ id: 10, name: "A" }] }] });
+      form.update({ members: [{ id: 1, hobbies: [] }] });
+      form.update({ members: [{ id: 1, hobbies: [{ id: 11, name: "B" }] }] });
 
       expect(form.values()).to.deep.equal({
-        accounts: [{ id: 1, overrides: [{ id: 11, code: "B" }] }],
+        members: [{ id: 1, hobbies: [{ id: 11, name: "B" }] }],
       });
-      expect(form.$("accounts.0.overrides.0.code").value).to.equal("B");
+      expect(form.$("members.0.hobbies.0.name").value).to.equal("B");
     });
   });
 
