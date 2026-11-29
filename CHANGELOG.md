@@ -1,3 +1,20 @@
+## 1.5.0 (2026-11-29)
+
+### Features
+
+- feat: new `strictArrayFields` option (default `false`): creating a field from an array at a path the form does not declare throws. Declare `items[]` for nested fields or `items` for an array value. The check covers the constructor, `update()` and `add()`
+- feat: `strictUpdate` throws only for paths the struct does not declare, so `update()` can create the items of a declared array container. Containers keyed by a non-numeric id (`add({ key })`, `update({ members: { [uuid]: … } })`) work the same way as indexed ones
+
+### Fixes
+
+- fix: `update()` keeps an object whole on a field declared without nested fields, as the constructor and `set()` already did, instead of splitting it into nested fields. **Behavior change:** `form.$('profile.name')` on a field declared as `profile` now throws; declare the sub-fields (`profile.name`) to keep the old shape. Class instances keep their prototype instead of being rebuilt from the nested fields
+- fix: the same rule applies to an object or array in a new array item, built by the constructor or by `update()`, so `members[].address` declared without sub-fields holds its object instead of gaining `address.city` fields
+
+### Notes
+
+- `strictArrayFields` is opt-in: the default behavior is unchanged
+- `strictUpdate` keeps rejecting misspelled or unexpected keys
+
 ## 1.4.1 (2026-11-29)
 
 ### Fixes
