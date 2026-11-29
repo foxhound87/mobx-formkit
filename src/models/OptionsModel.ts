@@ -26,6 +26,7 @@ export enum OptionsEnum {
   validateOnRestore = 'validateOnRestore',
   strictSet = 'strictSet',
   strictUpdate = 'strictUpdate',
+  strictArrayFields = 'strictArrayFields',
   strictDelete = 'strictDelete',
   strictSelect = 'strictSelect',
   softDelete = 'softDelete',
@@ -76,6 +77,7 @@ export interface OptionsModel {
   [OptionsEnum.validateTrimmedValue]?: boolean;
   [OptionsEnum.strictSet]?: boolean;
   [OptionsEnum.strictUpdate]?: boolean;
+  [OptionsEnum.strictArrayFields]?: boolean;
   [OptionsEnum.strictDelete]?: boolean;
   [OptionsEnum.strictSelect]?: boolean;
   [OptionsEnum.softDelete]?: boolean;
