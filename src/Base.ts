@@ -281,13 +281,28 @@ export default abstract class Base<
     let fields;
     fields = prepareFieldsData(initial, this.state.strict, fallback);
     fields = mergeSchemaDefaults(fields, (this as any).validator);
+    // the values the fields were built from: a field declared without nested
+    // fields takes its object or array from them whole instead of being split
+    // into nested fields (a field holds its own value as $value)
+    const values = initial?.values ?? (this as any).$value;
 
     // create fields
     forIn(fields, (field, key) => {
       const path = $path(key);
       const $f = this.select(path, null, false);
       if ($f == null) {
-        if (fallback) {
+        const value = get(values, key);
+        if (
+          field?.fields != null &&
+          value !== null &&
+          typeof value === "object" &&
+          !((Array.isArray(value) || isPlainObject(value)) && isEmpty(value)) &&
+          !/^\d+$/.test(String(key)) &&
+          this.declaresPlainField(path)
+        ) {
+          const { fields: _nested, ...definition } = field;
+          this.initField(key, path, definition, update, value);
+        } else if (fallback) {
           this.initField(key, path, field, update);
         } else {
           const structPath = pathToStruct(path);
@@ -1110,6 +1125,19 @@ export default abstract class Base<
     const structPath = (path ?? this.path ?? "").replace(/\.\d+\./g, "[].");
     return struct.some(
       (s: any) => typeof s === "string" && s.startsWith(`${structPath}[]`),
+    );
+  }
+
+  /**
+    Checks if the struct declares the path itself and nothing under it
+  */
+  declaresPlainField(path: string): boolean {
+    const $struct = this.state.struct();
+    const structPath = pathToStruct(path);
+    return (
+      (Array.isArray($struct) ? $struct : Object.values($struct)).includes(
+        structPath,
+      ) && !this.declaresNestedFields(path)
     );
   }
 
