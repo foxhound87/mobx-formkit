@@ -264,7 +264,7 @@ const fields = [{
 new Form({ fields });
 ```
 
-> The `name` property is required for each field when using array syntax.
+> The `name` property is required for each field when using array syntax. A definition with only `name` is an empty definition, equivalent to `{ title: {} }` in the object-keyed syntax.
 
 **Arrays of nested fields** (multiple instances):
 
@@ -289,6 +289,8 @@ form.$('members').add({ firstname: 'John', lastname: 'Doe' });
 // Simple array (no nested fields):
 form.$('hobbies').add({ value: 'Tennis' });
 ```
+
+> **Declare every array field.** `members[]` builds nested fields from the items, while `members` keeps the array as the field value. An undeclared array is read from the data, so its shape depends on the first value written: enable `strictArrayFields` to make it throw.
 
 **Related fields across nesting levels:**
 

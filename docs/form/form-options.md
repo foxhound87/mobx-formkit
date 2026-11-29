@@ -97,7 +97,8 @@ Throw errors when referencing undefined fields — useful for catching bugs duri
 |--------|------|---------|-------------|
 | **strictSelect** | boolean | `true` | Throw if selecting an undefined field via `select()` or `$()` |
 | **strictSet** | boolean | `false` | Throw if setting a prop on an undefined field via `set()` |
-| **strictUpdate** | boolean | `false` | Throw if updating an undefined field via `update()` |
+| **strictUpdate** | boolean | `false` | Throw if `update()` creates a field the form does not declare. Items of a declared array container are allowed |
+| **strictArrayFields** | boolean | `false` | Throw if an array creates a field the form does not declare. Declare `items[]` for nested fields or `items` for an array value |
 | **strictDelete** | boolean | `true` | Throw if deleting an undefined field via `del()` |
 
 ```javascript
@@ -106,8 +107,21 @@ const options = {
   strictSelect: false,
   strictSet: false,
   strictUpdate: false,
+  strictArrayFields: false,
   strictDelete: false,
 };
+```
+
+`strictArrayFields` checks the fields created by the constructor, `update()` and `add()`. Declaring the array removes the guess: `items[]` builds nested fields from the items, while `items` keeps the array as the field value.
+
+```javascript
+const form = new Form(
+  { fields: ['members[]', 'members[].name'] },
+  { options: { strictArrayFields: true } },
+);
+
+form.update({ members: [{ name: 'Ann' }] }); // ok
+form.update({ members: [{ name: 'Ann', hobbies: ['chess'] }] }); // throws: members.0.hobbies is not declared
 ```
 
 ---

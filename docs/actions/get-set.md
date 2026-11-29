@@ -135,4 +135,21 @@ form.update({ tags: [] });
 form.$('tags').value; // []
 ```
 
+An object provided for a field declared without nested fields is the field value itself, as it is in the constructor and in `set()`: `update()` does not split it into nested fields.
+
+```javascript
+const form = new Form({ fields: ['profile'] });
+
+form.update({ profile: { id: 1, name: 'Ann' } });
+form.$('profile').fields.size; // 0
+form.$('profile').value; // { id: 1, name: 'Ann' }
+```
+
+Declare the sub-fields (`profile.name`) to get nested fields from the object instead. Class instances (dates, moments, decimals) keep their prototype and are not rebuilt from the object keys.
+
+An array follows the same rule: `items[]` builds nested fields from the items, while `items` keeps the array as the field value. Declaring the field removes the guess. Two options make an undeclared one an error:
+
+- `strictArrayFields: true` throws when an array creates a field the form does not declare
+- `strictUpdate: true` throws only for paths the form does not declare, so the items of a declared array container are still created
+
 > `update()` only accepts plain objects and will throw an error otherwise.
