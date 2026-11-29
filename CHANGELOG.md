@@ -3,7 +3,7 @@
 ### Features
 
 - feat: new `strictArrayFields` option (default `false`): creating a field from an array at a path the form does not declare throws. Declare `items[]` for nested fields or `items` for an array value. The check covers the constructor, `update()` and `add()`
-- feat: `strictUpdate` throws only for paths the struct does not declare, so `update()` can create the items of a declared array container. Containers keyed by a non-numeric id (`add({ key })`, `update({ members: { [uuid]: … } })`) work the same way as indexed ones
+- feat: `strictUpdate` throws only for paths the struct does not declare, so `update()` can create the items of a declared array container
 
 ### Fixes
 
