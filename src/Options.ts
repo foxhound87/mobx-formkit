@@ -94,10 +94,10 @@ export default class Options implements OptionsInterface {
     then from the form, so an option set on an array field applies to its
     rows wherever the call is made from
    */
-  getDeleteOption(key: string, field: any): any {
+  getDeleteOption(key: string, field: any, container?: any): any {
     if (has(field?.$options, key)) return field.$options[key];
-    const container = field?.path ? field.container() : null;
-    if (has(container?.$options, key)) return container.$options[key];
+    const $container = container ?? (field?.path ? field.container() : null);
+    if (has($container?.$options, key)) return $container.$options[key];
     return get(this.options, key);
   }
 

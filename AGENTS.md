@@ -478,7 +478,7 @@ form.$("rows").undelete(1);
 - `softDelete`: `true` or a function of the field, called by `del()`
 - `outputDeletedFields` (false): a function whose return value `values()` emits in place of a soft-deleted field (`undefined` leaves it out); by default soft-deleted fields are left out. The container `value` always leaves them out
 - `map()`, `each()`, `reduce()` and `size` include soft-deleted fields: skip them with the `deleted` prop (`rows.map((row) => !row.deleted && ...)`). For an empty state, `rows.map((row) => row.deleted).every(Boolean)` is true when no row is shown
-- validation skips soft-deleted fields unless `validateDeletedFields` is on; `undelete()` validates the field when `validateOnChange` is on
+- validation skips soft-deleted fields unless `validateDeletedFields` is on; `undelete()` validates the field as a changed one (`validateOnChange`, `validateOnChangeAfterInitialBlur`, `validateOnChangeAfterSubmit`) and, like `del()`, throws for a missing key unless `strictDelete` is off
 - `reset()` undeletes, `restore()` undeletes the fields deleted after the `commit()`, `markPristine()` removes the soft-deleted fields
 
 ### 5.5 Clear / Reset

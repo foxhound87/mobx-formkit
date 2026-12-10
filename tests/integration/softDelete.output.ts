@@ -1,5 +1,7 @@
 import { expect } from "chai";
+import validatorjs from "validatorjs";
 import { Form } from "../../src";
+import dvr from "../../src/validators/DVR";
 
 const persisted = (row: any) => !!row.$("id").value;
 const destroy = (row: any) => ({ id: row.$("id").value, _destroy: true });
@@ -95,6 +97,20 @@ describe("outputDeletedFields", () => {
     expect(form.values().tags).to.deep.equal(["-x", "y"]);
   });
 
+  it("can emit the full row with a flag", () => {
+    const form = formWith({
+      softDelete: true,
+      outputDeletedFields: (row: any) => ({ ...row.values(), DELETE: true }),
+    });
+
+    form.del("rows[1]");
+
+    expect(form.values().rows).to.deep.equal([
+      { id: 1, name: "a" },
+      { id: 7, name: "b", DELETE: true },
+    ]);
+  });
+
   it("does not change the container value", () => {
     const form = formWith({ softDelete: true, outputDeletedFields: destroy });
 
@@ -152,6 +168,33 @@ describe("soft delete options set on the array field", () => {
     ]);
   });
 
+  it("are overridden by the options of the row", () => {
+    const form = new Form({
+      fields: [
+        {
+          name: "rows",
+          options: rowOptions,
+          fields: [
+            { name: "0", fields: [{ name: "id", value: 1 }] },
+            {
+              name: "1",
+              options: { outputDeletedFields: () => "row" },
+              fields: [{ name: "id", value: 7 }],
+            },
+          ],
+        },
+      ],
+    });
+
+    form.del("rows[0]");
+    form.del("rows[1]");
+
+    expect(form.values().rows).to.deep.equal([
+      { id: 1, _destroy: true },
+      "row",
+    ]);
+  });
+
   it("override the form options", () => {
     const form = formWith(
       { softDelete: true, outputDeletedFields: destroy },
@@ -206,6 +249,85 @@ describe("undelete()", () => {
     expect(form.values()).to.deep.equal(values());
     expect(form.isDirty).to.equal(false);
   });
+
+  it("validates the field when validateOnChange is on", async () => {
+    const form = new Form(
+      {
+        struct: ["rows[].id", "rows[].name"],
+        values: { rows: values().rows },
+        rules: { "rows[].name": "required" },
+      },
+      {
+        plugins: { dvr: dvr({ package: validatorjs }) },
+        options: { softDelete: true, validateOnChange: true },
+      },
+    );
+
+    form.del("rows[0]");
+    form.$("rows[0].name").set("");
+    await form.undelete("rows[0]");
+
+    expect(form.$("rows[0].name").hasError).to.equal(true);
+  });
+
+  const validatedForm = (options: any) =>
+    new Form(
+      {
+        struct: ["rows[].id", "rows[].name"],
+        values: { rows: values().rows },
+        rules: { "rows[].name": "required" },
+      },
+      {
+        plugins: { dvr: dvr({ package: validatorjs }) },
+        options: { softDelete: true, validateOnBlur: false, ...options },
+      },
+    );
+
+  it("validates the field after a blur with validateOnChangeAfterInitialBlur", async () => {
+    const form = validatedForm({ validateOnChangeAfterInitialBlur: true });
+    const name = form.$("rows[0].name");
+
+    form.del("rows[0]");
+    name.set("");
+    await form.undelete("rows[0]");
+
+    expect(name.hasError).to.equal(false);
+
+    form.del("rows[0]");
+    name.onBlur();
+    await form.undelete("rows[0]");
+
+    expect(name.hasError).to.equal(true);
+  });
+
+  it("validates the field after a submit with validateOnChangeAfterSubmit", async () => {
+    const form = validatedForm({ validateOnChangeAfterSubmit: true });
+    const name = form.$("rows[0].name");
+
+    form.del("rows[0]");
+    name.set("");
+    await form.undelete("rows[0]");
+
+    expect(name.hasError).to.equal(false);
+
+    form.del("rows[0]");
+    await form.submit();
+    await form.undelete("rows[0]");
+
+    expect(name.hasError).to.equal(true);
+  });
+
+  it("throws for a missing key unless strictDelete is off", () => {
+    expect(() => formWith({ softDelete: true }).undelete("rows[5]")).to.throw(
+      'Key "5" not found when trying to undelete field (rows.5)',
+    );
+    expect(() => formWith({ softDelete: true }).$("rows").undelete(5)).to.throw(
+      'Key "5" not found when trying to undelete field',
+    );
+    expect(
+      formWith({ softDelete: true, strictDelete: false }).undelete("rows[5]"),
+    ).to.equal(undefined);
+  });
 });
 
 describe("soft-deleted rows and the form lifecycle", () => {
@@ -242,7 +364,7 @@ describe("soft-deleted rows and the form lifecycle", () => {
 
     expect(form.$("rows").fields.size).to.equal(2);
     expect(deletedFlags(form, "rows")).to.deep.equal(["0"]);
-    expect(form.committed().rows).to.deep.equal(values().rows);
+    expect(form.committed().rows).to.deep.equal([{ id: 7, name: "b" }]);
   });
 
   it("restore() on a row undeletes it", () => {
