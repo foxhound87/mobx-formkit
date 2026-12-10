@@ -36,6 +36,7 @@ export enum OptionsEnum {
   retrieveNullifiedEmptyStrings = 'retrieveNullifiedEmptyStrings',
   removeNullishValuesInArrays = 'removeNullishValuesInArrays',
   preserveDeletedFieldsValues = 'preserveDeletedFieldsValues',
+  outputDeletedFields = 'outputDeletedFields',
   autoTrimValue = 'autoTrimValue',
   autoParseNumbers = 'autoParseNumbers',
   validationDebounceWait = 'validationDebounceWait',
@@ -80,13 +81,14 @@ export interface OptionsModel {
   [OptionsEnum.strictArrayFields]?: boolean;
   [OptionsEnum.strictDelete]?: boolean;
   [OptionsEnum.strictSelect]?: boolean;
-  [OptionsEnum.softDelete]?: boolean;
+  [OptionsEnum.softDelete]?: boolean | ((field: any) => boolean);
   [OptionsEnum.retrieveOnlyDirtyFieldsValues]?: boolean;
   [OptionsEnum.retrieveOnlyEnabledFieldsValues]?: boolean;
   [OptionsEnum.retrieveOnlyEnabledFieldsErrors]?: boolean;
   [OptionsEnum.retrieveNullifiedEmptyStrings]?: boolean;
   [OptionsEnum.removeNullishValuesInArrays]?: boolean;
   [OptionsEnum.preserveDeletedFieldsValues]?: boolean;
+  [OptionsEnum.outputDeletedFields]?: false | ((field: any) => any);
   [OptionsEnum.autoTrimValue]?: boolean;
   [OptionsEnum.autoParseNumbers]?: boolean;
   [OptionsEnum.validationDebounceWait]?: number;

@@ -57,6 +57,33 @@ import {
 import { OptionsEnum } from "./models/OptionsModel";
 import { ValidateOptions, ValidationHooks } from "./models/ValidatorInterface";
 import { SubmitHooks } from "./models/SharedActionsInterface";
+
+/**
+  Whether soft delete is on for the field (a `softDelete` function counts as on)
+ */
+const softDeleteEnabled = (field: any): boolean =>
+  !!field.state.options.getDeleteOption(OptionsEnum.softDelete, field);
+
+/**
+  Whether `del()` flags the field instead of removing it
+ */
+const softDeletes = (field: any): boolean => {
+  const option = field.state.options.getDeleteOption(
+    OptionsEnum.softDelete,
+    field,
+  );
+  return typeof option === "function" ? !!option(field) : !!option;
+};
+
+/**
+  The paths of the soft-deleted fields, the instance included
+ */
+const deletedPaths = (instance: any): string[] => {
+  const paths: string[] = [];
+  if (instance.path && instance.$deleted) paths.push(instance.path);
+  instance.each((field: any) => field.$deleted && paths.push(field.path));
+  return paths;
+};
 export default abstract class Base<
   F extends Record<string, any> = Record<string, any>,
 > implements BaseInterface<F> {
@@ -88,6 +115,16 @@ export default abstract class Base<
   */
   $committed: any = undefined;
 
+  /**
+    Paths of the fields soft-deleted at the last `commit()`
+  */
+  $committedDeleted: string[] = [];
+
+  /**
+    Set by `commit()` to retrieve the soft-deleted fields with their values
+  */
+  $retrieveDeletedFields: boolean = false;
+
   constructor() {
     makeObservable(this, {
       $submitted: observable,
@@ -118,6 +155,7 @@ export default abstract class Base<
       set: action,
       add: action,
       del: action,
+      undelete: action,
       move: action,
       commit: action,
       restore: action,
@@ -794,6 +832,30 @@ export default abstract class Base<
 
         if (typeof prop === "string") {
           const opt = this.state.options;
+
+          if (
+            prop === FieldPropsEnum.value &&
+            !this.$retrieveDeletedFields &&
+            field.deleted &&
+            softDeleteEnabled(field)
+          ) {
+            const output = strict
+              ? opt.getDeleteOption(OptionsEnum.outputDeletedFields, field)
+              : false;
+            if (typeof output !== "function") {
+              delete obj[field.key];
+              return obj;
+            }
+            // a container is deleted when all its nested fields are: its
+            // nested fields are output one by one
+            if (field.$deleted) {
+              delete obj[field.key];
+              const $output = output(field);
+              if ($output !== undefined) obj[field.key] = $output;
+              return obj;
+            }
+          }
+
           const removeProp =
             (opt.get(OptionsEnum.retrieveOnlyDirtyFieldsValues, this) &&
               prop === FieldPropsEnum.value &&
@@ -805,10 +867,7 @@ export default abstract class Base<
               prop === FieldPropsEnum.error &&
               field.disabled &&
               field.isValid &&
-              (!field.error || !field.hasError)) ||
-            (opt.get(OptionsEnum.softDelete, this) &&
-              prop === FieldPropsEnum.value &&
-              field.deleted);
+              (!field.error || !field.hasError));
 
           if (field.fields.size === 0) {
             delete obj[field.key];
@@ -1293,7 +1352,13 @@ export default abstract class Base<
     the current values.
    */
   commit(): void {
-    this.$committed = cloneValues(this.values());
+    this.$retrieveDeletedFields = true;
+    try {
+      this.$committed = cloneValues(this.values());
+    } finally {
+      this.$retrieveDeletedFields = false;
+    }
+    this.$committedDeleted = deletedPaths(this);
   }
 
   /**
@@ -1306,6 +1371,14 @@ export default abstract class Base<
   restore(): void | Promise<any> {
     if (this.$committed === void 0) return;
     this.update(cloneValues(this.$committed));
+    // the fields soft-deleted after the commit are undeleted
+    const committedDeleted = new Set(this.$committedDeleted);
+    const restoreDeleted = (field: any) => {
+      const deleted = committedDeleted.has(field.path);
+      if (field.$deleted !== deleted) field.$deleted = deleted;
+    };
+    if (this.path) restoreDeleted(this);
+    this.each(restoreDeleted);
     if (this.state.options.get(OptionsEnum.validateOnRestore, this)) {
       return this.validate({
         showErrors: this.state.options.get(
@@ -1337,6 +1410,17 @@ export default abstract class Base<
     `form.update(values).markPristine()`.
    */
   markPristine(): this {
+    // the soft-deleted fields are removed
+    const $deleted: any[] = [];
+    this.each((field: any) => {
+      if (!field.$deleted || !softDeleteEnabled(field)) return;
+      if ($deleted.some(($f) => field.path.startsWith(`${$f.path}.`))) return;
+      $deleted.push(field);
+    });
+    $deleted.forEach((field) => {
+      field.debouncedValidation?.cancel();
+      field.container().fields.delete(field.key);
+    });
     this.captureInitials();
     this.clearInteraction();
     this.each((field: any) => {
@@ -1368,6 +1452,7 @@ export default abstract class Base<
    */
   initCommittedSnapshot(): void {
     this.$committed = cloneValues(this.resetTargetValues());
+    this.$committedDeleted = deletedPaths(this);
   }
 
   /**
@@ -1402,13 +1487,39 @@ export default abstract class Base<
     container.$changed++;
     container.state.form.$changed++;
 
-    if (this.state.options.get(OptionsEnum.softDelete, this)) {
-      return container.select(lastKey).set(FieldPropsEnum.deleted, true);
+    const field = container.fields.get(lastKey);
+    if (field && softDeletes(field)) {
+      return field.set(FieldPropsEnum.deleted, true);
     }
 
     container.each((field: any) => field.debouncedValidation.cancel());
     execEvent && this.execHook(FieldPropsEnum.onDel);
     return container.fields.delete(lastKey);
+  }
+
+  /**
+    Undelete Field
+
+    Clears the flag set by `del()` with the `softDelete` option. It takes
+    the same paths as `del()`.
+   */
+  undelete($path: string | null = null): any {
+    const path = parsePath($path ?? this.path ?? "");
+    const container = this.container($path);
+    const keys = path.split(".");
+    const field = container.select(keys[keys.length - 1]);
+
+    container.$changed++;
+    container.state.form.$changed++;
+    field.set(FieldPropsEnum.deleted, false);
+
+    // validation skips soft-deleted fields
+    const opt = this.state.options;
+    if (opt.get(OptionsEnum.validateOnChange, field)) {
+      return field.validate({
+        showErrors: opt.get(OptionsEnum.showErrorsOnChange, field),
+      });
+    }
   }
 
   /******************************************************************

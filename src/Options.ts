@@ -53,6 +53,7 @@ export default class Options implements OptionsInterface {
     autoParseNumbers: false,
     removeNullishValuesInArrays: false,
     preserveDeletedFieldsValues: false,
+    outputDeletedFields: false,
     validationDebounceWait: 250,
     validationDebounceOptions: {
       leading: false,
@@ -86,6 +87,18 @@ export default class Options implements OptionsInterface {
     // fallback on global form options
     if (key) return get(this.options, key);
     return toJS(this.options);
+  }
+
+  /**
+    Soft delete options are read from the field, then from its container,
+    then from the form, so an option set on an array field applies to its
+    rows wherever the call is made from
+   */
+  getDeleteOption(key: string, field: any): any {
+    if (has(field?.$options, key)) return field.$options[key];
+    const container = field?.path ? field.container() : null;
+    if (has(container?.$options, key)) return container.$options[key];
+    return get(this.options, key);
   }
 
   set(options: OptionsModel): void {
