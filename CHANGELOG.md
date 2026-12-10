@@ -1,3 +1,9 @@
+## 1.5.1 (2026-12-10)
+
+### Fixes
+
+- fix: `del()` with the `softDelete` option flags the field when called from a container (`form.$('members').del(1)`) or from the field itself (`form.$('members[1]').del()`), not only from the form with a path (`form.del('members[1]')`). Before, the soft-delete branch selected the path from the calling instance and threw "The selected field is not defined"
+
 ## 1.5.0 (2026-11-29)
 
 ### Features
