@@ -1403,7 +1403,7 @@ export default abstract class Base<
     container.state.form.$changed++;
 
     if (this.state.options.get(OptionsEnum.softDelete, this)) {
-      return this.select(fullpath).set(FieldPropsEnum.deleted, true);
+      return container.select(lastKey).set(FieldPropsEnum.deleted, true);
     }
 
     container.each((field: any) => field.debouncedValidation.cancel());
