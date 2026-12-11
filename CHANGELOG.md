@@ -11,6 +11,13 @@
 
 - fix: `reset()` undeletes the soft-deleted fields, `restore()` undeletes the fields soft-deleted after the `commit()` and keeps the others deleted, and `markPristine()` removes the soft-deleted fields. **Behavior change:** these methods ignored the soft delete flag before
 
+### Upgrade notes
+
+- **Forms that worked around the missing output now have a supported API.** A side array of deleted ids, hidden `_destroy` fields or a diff at submit can be replaced by `outputDeletedFields`, which runs only on soft-deleted fields and takes their place in `values()` (`undefined` leaves them out). The container `value` keeps leaving soft-deleted fields out, so read `form.values()` to send the deleted rows.
+- **`softDelete` accepts a function.** Return `true` for persisted rows and `false` for rows the server never had: `del()` flags the first and removes the second, instead of flagging every row. `softDelete: true` keeps the previous behavior.
+- **`softDelete` and `outputDeletedFields` are read from the field, then its container, then the form.** An option set on an array field now applies to its rows from any call site, so a per-form option can be dropped in favor of a per-array one.
+- **`reset()`, `restore()` and `markPristine()` now handle the flag.** Forms that relied on the previous behavior (a reset that left the rows deleted, a `restore()` that did not undelete, a `markPristine()` that kept the deleted rows) should check these flows: the old behavior was a bug, not a documented feature.
+
 ## 1.5.1 (2026-12-10)
 
 ### Fixes
