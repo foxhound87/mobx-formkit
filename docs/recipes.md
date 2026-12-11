@@ -128,6 +128,43 @@ form.del('hobbies[0]');
 
 ---
 
+## Soft Delete Rows
+
+An API that deletes nested rows by flag (Rails `_destroy`, a `deleted_at` column, a status field) needs the deleted rows in the payload, not dropped. With `softDelete` and `outputDeletedFields` the row stays in the form, flagged, and `values()` emits the shape the API expects:
+
+```javascript
+const form = new Form(
+  {
+    struct: ['rows[].id', 'rows[].name'],
+    values: { rows: [{ id: 1, name: 'a' }, { id: 7, name: 'b' }] },
+  },
+  {
+    options: {
+      rows: {
+        // saved rows are flagged, rows the server never had are removed
+        softDelete: (row) => !!row.$('id').value,
+        // what values() emits in place of the flagged rows
+        outputDeletedFields: (row) => ({ id: row.$('id').value, _destroy: true }),
+      },
+    },
+  },
+);
+
+form.$('rows').del(1);
+form.values().rows;
+// [{ id: 1, name: 'a' }, { id: 7, _destroy: true }]
+
+form.$('rows').undelete(1); // the flag is cleared, the row goes back to normal
+```
+
+Notes:
+
+- the options are read from the field, then its container, then the form: set them on the array field and they apply to every row;
+- `undefined` returned by `outputDeletedFields` leaves the row out;
+- `markPristine()` removes the flagged rows (after a save), `reset()` undeletes them. See [Add, Delete & Move](./actions/add-del#soft-delete) for the full behavior.
+
+---
+
 ## File Upload with Preview
 
 ```javascript
