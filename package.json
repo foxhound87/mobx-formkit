@@ -179,7 +179,7 @@
     "nyc": "^18.0.0",
     "rimraf": "2.5.4",
     "rollup": "^4.59.0",
-    "semantic-release": "^24.0.0",
+    "semantic-release": "^25.0.9",
     "ts-node": "^10.5.0",
     "typescript": "^5.9.3",
     "valibot": "^1.4.2",
