@@ -962,6 +962,7 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
     this.$touched = false;
     this.$blurred = false;
     this.$changed = 0;
+    this.$deleted = false;
     this.files = undefined;
 
     const useDefaultValue = this.useDefaultValue;

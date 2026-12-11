@@ -25,6 +25,7 @@ export interface SharedActionsInterface {
   deepSet(prop: any, data: any, path: string, recursion: boolean): void;
   add(obj?: any): any;
   del(path?: string): any;
+  undelete(path?: string): any;
 }
 
 export default SharedActionsInterface;

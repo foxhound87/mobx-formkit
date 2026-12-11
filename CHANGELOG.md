@@ -1,3 +1,16 @@
+## Unreleased
+
+### Features
+
+- feat: `softDelete` accepts a function of the field: `del()` flags the field when it returns true and removes it otherwise, so persisted rows are flagged and new rows removed
+- feat: new `outputDeletedFields` option (default `false`): a function whose return value `values()` emits in place of a soft-deleted field (`undefined` leaves it out), so APIs that delete nested rows by a flag receive them (e.g. Rails `{ id, _destroy: true }`). The container `value` keeps leaving soft-deleted fields out
+- feat: `undelete()` clears the soft delete flag, with the same paths as `del()`. It validates the field as a changed one (`validateOnChange`, `validateOnChangeAfterInitialBlur`, `validateOnChangeAfterSubmit`) and throws for a missing key unless `strictDelete` is off
+- feat: `softDelete` and `outputDeletedFields` are read from the field, then its container, then the form, so options set on an array field apply to its rows from any call site (`form.del('rows[1]')`, `form.values()`)
+
+### Fixes
+
+- fix: `reset()` undeletes the soft-deleted fields, `restore()` undeletes the fields soft-deleted after the `commit()` and keeps the others deleted, and `markPristine()` removes the soft-deleted fields. **Behavior change:** these methods ignored the soft delete flag before
+
 ## 1.5.1 (2026-12-10)
 
 ### Fixes

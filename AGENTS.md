@@ -316,7 +316,7 @@ const bindings = {
 | **Debounce**            | `validationDebounceWait` (250ms), `validationDebounceOptions` `{ leading: false, trailing: true }`                                                                                                                             |
 | **Strict modes**        | `strictSelect` (true), `strictDelete` (true), `strictSet` (false), `strictUpdate` (false), `strictArrayFields` (false)                                                                                                                                      |
 | **Converters**          | `applyInputConverterOnInit` (true), `applyInputConverterOnSet` (true), `applyInputConverterOnUpdate` (true)                                                                                                                    |
-| **Retrieval**           | `retrieveOnlyDirtyFieldsValues` (false), `retrieveOnlyEnabledFieldsValues` (false), `softDelete` (false), `retrieveNullifiedEmptyStrings` (false), `removeNullishValuesInArrays` (false)                                       |
+| **Retrieval**           | `retrieveOnlyDirtyFieldsValues` (false), `retrieveOnlyEnabledFieldsValues` (false), `softDelete` (false), `outputDeletedFields` (false), `retrieveNullifiedEmptyStrings` (false), `removeNullishValuesInArrays` (false)                                       |
 | **Validation**          | `stopValidationOnError` (false), `resetValidationBeforeValidate` (true), `validateDisabledFields` (false), `validateDeletedFields` (false), `validatePristineFields` (true), `validationPluginsOrder` (undefined)              |
 | **Other**               | `submitThrowsError` (true), `defaultGenericError` (null), `fallback` (true), `fallbackValue` (''), `autoTrimValue` (false), `autoParseNumbers` (false), `bubbleUpErrorMessages` (false), `preserveDeletedFieldsValues` (false) |
 
@@ -455,6 +455,31 @@ form.$("members").add({ name: "John" }); // add to array container
 form.$("members").del("0"); // remove array element
 form.$("members").move(0, 2); // reorder (sortable lists)
 ```
+
+### 5.4.1 Soft Delete
+
+With the `softDelete` option, `del()` flags the field as `deleted` instead of removing it, and `undelete()` clears the flag (same paths as `del()`). The soft delete options can be set on the form or on a field, and are read from the field, then its container, then the form, so options set on an array field apply to its rows wherever the call is made from.
+
+```javascript
+const persisted = (row) => !!row.$("id").value;
+
+new Form({ struct: ["rows[].id", "rows[].name"], values, options: {
+  rows: {
+    softDelete: persisted, // a function: persisted rows are flagged, new rows removed
+    outputDeletedFields: (row) => ({ id: row.$("id").value, _destroy: true }),
+  },
+} });
+
+form.$("rows").del(1);
+form.values().rows; // [{ id: 1, name: "a" }, { id: 7, _destroy: true }]
+form.$("rows").undelete(1);
+```
+
+- `softDelete`: `true` or a function of the field, called by `del()`
+- `outputDeletedFields` (false): a function whose return value `values()` emits in place of a soft-deleted field (`undefined` leaves it out); by default soft-deleted fields are left out. The container `value` always leaves them out
+- `map()`, `each()`, `reduce()` and `size` include soft-deleted fields: skip them with the `deleted` prop (`rows.map((row) => !row.deleted && ...)`). For an empty state, `rows.map((row) => row.deleted).every(Boolean)` is true when no row is shown
+- validation skips soft-deleted fields unless `validateDeletedFields` is on; `undelete()` validates the field as a changed one (`validateOnChange`, `validateOnChangeAfterInitialBlur`, `validateOnChangeAfterSubmit`) and, like `del()`, throws for a missing key unless `strictDelete` is off
+- `reset()` undeletes, `restore()` undeletes the fields deleted after the `commit()`, `markPristine()` removes the soft-deleted fields
 
 ### 5.5 Clear / Reset
 
@@ -691,7 +716,7 @@ All properties you can define per field:
 | **`submitThrowsError: true`**                                                                            | Default — wrap `submit()` in try/catch or use validation hooks.  |
 | **`onSubmit` hook** | Receives form, not field. `onSuccess`/`onError` receive form. |
 | **`field.bind()`** | Sets `field.$ref` after render. Access in `useEffect` or similar. |
-| **`softDelete`** | Requires the `softDelete: true` option; deleted fields are excluded from `values()`. |
+| **`softDelete`** | Deleted fields are excluded from `values()` unless `outputDeletedFields` is set. See 5.4.1. |
 | **`fallback: false`** | Missing fields from the struct won't be auto-created. Useful for strict schemas. |
 | **`strictSelect: true`** (default) | Throws on invalid field paths — catch or disable for dynamic paths. |
 | **`strictArrayFields: true`** | Throws when an array creates a field the form does not declare. Declare `items[]` for nested fields or `items` for an array value. |
