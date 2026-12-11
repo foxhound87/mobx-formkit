@@ -35,6 +35,7 @@ form.$('members').container();       // → the form itself (root)
 | `update(fields)` | `(fields: object) => Field` | Field | Update field values, auto-creating new fields as needed. Returns the field, so it can be chained with `markPristine()` |
 | `add(obj)` | `(obj?: any) => any` | any | Add a new field or nested field entry |
 | `del(key)` | `(key: string) => void` | void | Delete a field or nested field by key or path |
+| `undelete(key)` | `(key: string) => void` | void | Clear the soft delete flag set by `del()` (same key or path) |
 | `move(fromIndex, toIndex)` | `(from: number, to: number) => void` | void | Move an array field item from one index to another |
 
 ```javascript
@@ -55,6 +56,9 @@ form.$('hobbies').add({ value: 'Tennis' });
 
 // Delete by key
 form.$('members').del(0);
+
+// Undelete (with the softDelete option)
+form.$('members').undelete(0);
 
 // Move array item
 form.$('members').move(0, 2);

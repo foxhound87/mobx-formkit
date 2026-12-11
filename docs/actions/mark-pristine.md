@@ -105,6 +105,7 @@ await form.validate();
 
 - `update()` alone does not move the `initial`: after `update()` the form is dirty wherever the values differ from the starting point. Chain `markPristine()` when the new values must become the starting point.
 - For an array container, `markPristine()` makes the current rows the declared array: a later `reset()` rebuilds the container from them (removed rows are restored, added rows are dropped).
+- With the `softDelete` option, `markPristine()` **removes** the soft-deleted fields instead of keeping them flagged: after a save, the rows the server deleted are gone from the form and from `committed()`.
 
 ---
 

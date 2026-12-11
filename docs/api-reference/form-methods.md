@@ -37,6 +37,7 @@
 | **each(callback)** | (function) | void | Iterates over fields and nested fields recursively and invokes a callback which get each field in input. | [help](../actions/shared.md#each) |
 | **add(obj)** | (any) | any | Add a Field or Nested Fields. | [help](../actions/add-del.md#add) |
 | **del(key)** | (any) | void | Delete a Field or Nested Fields by `key` or `path`. | [help](../actions/add-del.md#del) |
+| **undelete(key)** | (any) | void | Clear the soft delete flag set by `del()` (same `key` or `path`). | [help](../actions/add-del.md#undelete) |
 | **move(fromIndex, toIndex)** | (number, number) | void | Move an array field item from one index to another. Preserves bindings and validation. | [help](../actions/add-del.md#move) |
 | **observe(obj)** | (object) | function | Define a MobX Observer on Field Props or Field Map. Returns a disposer function. | [help](../extra/mobx-events.md) |
 | **intercept(obj)** | (object) | function | Define a MobX Interceptor on Field Props or Field Map. Returns a disposer function. | [help](../extra/mobx-events.md) |

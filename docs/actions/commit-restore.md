@@ -79,6 +79,33 @@ form.restore();
 form.values(); // { tags: ['a'], extra: 'x' } — the added field is kept
 ```
 
+### Soft delete
+
+With the `softDelete` option the fields flagged by `del()` are tracked by the commit too:
+
+- `commit()` stores the values without the soft-deleted fields (`committed()` keeps them out) and remembers which fields were deleted at that moment;
+- `restore()` undeletes the fields soft-deleted **after** the commit and keeps the ones deleted **before** it deleted;
+- `committed()` excludes the soft-deleted fields, unless `outputDeletedFields` emits a value for them.
+
+```javascript
+const form = new Form({
+  struct: ['rows[].id', 'rows[].name'],
+  values: { rows: [{ id: 1, name: 'a' }, { id: 7, name: 'b' }] },
+  options: { rows: { softDelete: true } },
+});
+
+form.$('rows').del(0); // flagged, not removed
+form.commit();         // the flag is part of the committed state
+
+form.$('rows').del(1); // flagged after the commit
+form.restore();
+
+form.$('rows')[0].deleted; // true  — deleted before the commit
+form.$('rows')[1].deleted; // false — undeleted by restore()
+```
+
+`reset()` always undeletes every soft-deleted field and `markPristine()` removes the soft-deleted fields (see [Mark Pristine](./mark-pristine)).
+
 ### Making the current values the starting point
 
 `commit()` confirms the values as the restore point but leaves the starting point (`initial`) unchanged. To move the starting point too — so that `reset()` and `restore()` both go back to the current values — use [`markPristine()`](./mark-pristine):
