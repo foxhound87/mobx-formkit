@@ -102,6 +102,55 @@ form.$('member.hobbies').del(3); // same as above
 
 With the `softDelete` option enabled the field is only flagged as deleted (`deleted === true`): the field and the form are flagged as dirty (`isDirty`), so the deletion is tracked by the form state.
 
+### Soft delete
+
+With `softDelete` the field stays in the form and `del()` flags it instead of removing it. Soft-deleted fields are left out of `values()`, skipped by validation (unless `validateDeletedFields` is on) and still counted by `size`, `each()`, `map()` and `reduce()` — skip them with the `deleted` prop.
+
+```javascript
+new Form({ struct: ['rows[].id', 'rows[].name'], values, options: {
+  softDelete: true,
+} });
+
+form.$('rows').del(1);
+form.values().rows; // the deleted row is left out
+form.$('rows').size; // the row is still there
+```
+
+`softDelete` also accepts a function of the field, so `del()` decides per row — flag persisted rows, remove rows the server never had:
+
+```javascript
+const form = new Form({ struct: ['rows[].id', 'rows[].name'], values, options: {
+  rows: {
+    softDelete: (row) => !!row.$('id').value,
+    outputDeletedFields: (row) => ({ id: row.$('id').value, _destroy: true }),
+  },
+} });
+```
+
+The options are read from the field, then from its container, then from the form, so an option set on the array field applies to its rows wherever the call is made from.
+
+#### Sending deleted rows to the API
+
+`outputDeletedFields` (default `false`) is a function run by `values()` on the soft-deleted fields only. Its return value takes the place of the field: return `undefined` to leave it out. This sends nested rows deleted by a flag (e.g. Rails `{ id, _destroy: true }`) without side arrays or hidden fields.
+
+The container `value` always leaves soft-deleted fields out: use `form.values()` (or the field's `values()`) to get the output.
+
+#### undelete()
+
+`undelete()` clears the flag set by `del()`, with the same paths:
+
+```javascript
+form.$('rows').del(1);
+form.$('rows').undelete(1);
+form.values().rows; // the row is back
+
+form.undelete('rows[1]'); // same as above
+```
+
+The undeleted field is validated as a changed one (`validateOnChange`, `validateOnChangeAfterInitialBlur`, `validateOnChangeAfterSubmit`). Like `del()`, it throws for a missing key unless `strictDelete` is off.
+
+`reset()` undeletes the soft-deleted fields, `restore()` undeletes the fields deleted after `commit()` (keeping the others deleted) and `markPristine()` removes them.
+
 ---
 
 ## move()

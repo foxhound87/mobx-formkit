@@ -137,7 +137,8 @@ Filter which field values, errors, or properties are returned by `get()`, `value
 | **retrieveOnlyDirtyFieldsValues** | boolean | `false` | Include only changed field values in `get('value')` / `values()` |
 | **removeNullishValuesInArrays** | boolean | `false` | Remove `null`, `undefined`, `""` from array values |
 | **retrieveNullifiedEmptyStrings** | boolean | `false` | Convert empty strings to `null` in retrieved values |
-| **softDelete** | boolean | `false` | `del()` marks fields as deleted instead of removing them |
+| **softDelete** | boolean \| function | `false` | `del()` marks fields as deleted instead of removing them; a function of the field decides per field |
+| **outputDeletedFields** | function | `false` | Runs on soft-deleted fields in `values()`: its return value takes their place (`undefined` leaves them out) |
 | **preserveDeletedFieldsValues** | boolean | `false` | When re-adding a soft-deleted field, preserve its original values |
 
 ```javascript
@@ -156,6 +157,12 @@ const options = {
 const options = {
   softDelete: true,
   preserveDeletedFieldsValues: true,
+};
+
+// Flag persisted rows and send them to the API with a destroy flag
+const options = {
+  softDelete: (row) => !!row.$('id').value,
+  outputDeletedFields: (row) => ({ id: row.$('id').value, _destroy: true }),
 };
 ```
 
