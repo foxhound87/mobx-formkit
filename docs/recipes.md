@@ -133,22 +133,19 @@ form.del('hobbies[0]');
 An API that deletes nested rows by flag (Rails `_destroy`, a `deleted_at` column, a status field) needs the deleted rows in the payload, not dropped. With `softDelete` and `outputDeletedFields` the row stays in the form, flagged, and `values()` emits the shape the API expects:
 
 ```javascript
-const form = new Form(
-  {
-    struct: ['rows[].id', 'rows[].name'],
-    values: { rows: [{ id: 1, name: 'a' }, { id: 7, name: 'b' }] },
-  },
-  {
-    options: {
-      rows: {
-        // saved rows are flagged, rows the server never had are removed
-        softDelete: (row) => !!row.$('id').value,
-        // what values() emits in place of the flagged rows
-        outputDeletedFields: (row) => ({ id: row.$('id').value, _destroy: true }),
-      },
+const form = new Form({
+  struct: ['rows[].id', 'rows[].name'],
+  values: { rows: [{ id: 1, name: 'a' }, { id: 7, name: 'b' }] },
+  // per-array options live in the field definition
+  options: {
+    rows: {
+      // saved rows are flagged, rows the server never had are removed
+      softDelete: (row) => !!row.$('id').value,
+      // what values() emits in place of the flagged rows
+      outputDeletedFields: (row) => ({ id: row.$('id').value, _destroy: true }),
     },
   },
-);
+});
 
 form.$('rows').del(1);
 form.values().rows;

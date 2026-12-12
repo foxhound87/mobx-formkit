@@ -127,7 +127,7 @@ const form = new Form({ struct: ['rows[].id', 'rows[].name'], values, options: {
 } });
 ```
 
-The options are read from the field, then from its container, then from the form, so an option set on the array field applies to its rows wherever the call is made from.
+The options are read from the field, then from its container, then from the form, so an option set on the array field applies to its rows wherever the call is made from. Set the per-array options in the field definition (`options` of the setup, as above), or put them flat in the form options (`{ options: { softDelete, outputDeletedFields } }`) when the form has a single array.
 
 #### Sending deleted rows to the API
 
