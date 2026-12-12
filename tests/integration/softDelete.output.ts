@@ -464,6 +464,55 @@ describe("the soft delete flag and the data of the field", () => {
   });
 });
 
+describe("validation of soft-deleted rows", () => {
+  const formWithRules = (options: any = {}) =>
+    new Form(
+      {
+        struct: ["rows[].id", "rows[].name"],
+        values: { rows: values().rows },
+        rules: { "rows[].name": "required" },
+      },
+      {
+        plugins: { dvr: dvr({ package: validatorjs }) },
+        options: { softDelete: true, ...options },
+      },
+    );
+
+  it("skips the fields nested in a deleted row", async () => {
+    const form = formWithRules();
+
+    form.$("rows[0].name").set("");
+    form.del("rows[0]");
+    await form.validate();
+
+    expect(form.isValid).to.equal(true);
+    expect(form.$("rows[0].name").hasError).to.equal(false);
+  });
+
+  it("clears the errors a row showed before it was deleted", async () => {
+    const form = formWithRules();
+
+    form.$("rows[0].name").set("");
+    await form.validate({ showErrors: true });
+    expect(form.isValid).to.equal(false);
+
+    form.del("rows[0]");
+
+    expect(form.isValid).to.equal(true);
+    expect(form.$("rows[0].name").error).to.equal(null);
+  });
+
+  it("validates the nested fields with validateDeletedFields", async () => {
+    const form = formWithRules({ validateDeletedFields: true });
+
+    form.$("rows[0].name").set("");
+    form.del("rows[0]");
+    await form.validate();
+
+    expect(form.isValid).to.equal(false);
+  });
+});
+
 describe("soft-deleted rows and the form lifecycle", () => {
   it("reset() undeletes the rows", () => {
     const form = formWith({ softDelete: true });

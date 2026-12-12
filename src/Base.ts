@@ -1515,7 +1515,13 @@ export default abstract class Base<
 
     const field = container.fields.get(lastKey);
     if (field && softDeletes(field)) {
-      return field.set(FieldPropsEnum.deleted, true);
+      field.set(FieldPropsEnum.deleted, true);
+      // a soft-deleted field is not validated, so the errors it showed before
+      // the delete would otherwise stay and keep the form invalid
+      field.debouncedValidation?.cancel();
+      field.each((nested: any) => nested.debouncedValidation?.cancel());
+      field.resetValidation(true);
+      return;
     }
 
     container.each((field: any) => field.debouncedValidation.cancel());

@@ -64,6 +64,8 @@ export default class Validator implements ValidatorInterface {
     const showErrors: boolean = $try((opt as any)?.showErrors, (obj as any)?.showErrors, false);
     instance.$validating = true;
     instance.$validated += 1;
+    // the fields nested in a soft-deleted field are skipped with it
+    this.deletedPaths = this.collectDeletedPaths(instance);
 
     this.error = null;
 
@@ -109,6 +111,31 @@ export default class Validator implements ValidatorInterface {
       .then(() => instance);
   }
 
+  /**
+    The paths of the soft-deleted fields that contain or are nested in the
+    validated instance, collected once per validation run
+   */
+  deletedPaths: string[] = [];
+
+  collectDeletedPaths(instance: any): string[] {
+    const paths: string[] = [];
+    const isDeleted = (field: any) => field?.$deletedFlag && field.deleted;
+    let path: string = instance.path ?? "";
+    while (path) {
+      if (isDeleted(this.form!.select(path, null, false))) paths.push(path);
+      path = path.includes(".") ? path.slice(0, path.lastIndexOf(".")) : "";
+    }
+    instance.each((field: any) => isDeleted(field) && paths.push(field.path));
+    return paths;
+  }
+
+  inDeletedField(instance: any): boolean {
+    return (
+      instance.deleted ||
+      this.deletedPaths.some((path) => instance.path.startsWith(`${path}.`))
+    );
+  }
+
   validateField({
     showErrors = false,
     related = false,
@@ -119,8 +146,11 @@ export default class Validator implements ValidatorInterface {
     const { options } = this.form!.state;
     // check if the field is a valid instance
     if (!instance.path) throw new Error("Validation Error: Invalid Field Instance");
-    // do not validate soft deleted fields
-    if (instance.deleted && !options.get(OptionsEnum.validateDeletedFields, instance)) return;
+    // do not validate soft deleted fields, nor the fields nested in them
+    if (
+      !options.get(OptionsEnum.validateDeletedFields, instance) &&
+      this.inDeletedField(instance)
+    ) return;
     // do not validate disabled fields
     if (instance.disabled && !options.get(OptionsEnum.validateDisabledFields, instance)) return;
     // do not validate pristine fields
