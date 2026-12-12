@@ -96,6 +96,7 @@ function fallbackMakeObservable(target: any, annotations: Annotations): any {
   members.forEach(([key, annotation]) => {
     if (isComputed(annotation)) decorators[key] = M.computed;
     else if (isAction(annotation)) decorators[key] = M.action;
+    else if (annotation === M.observable.ref) decorators[key] = M.observable.ref;
     else decorators[key] = M.observable;
   });
 

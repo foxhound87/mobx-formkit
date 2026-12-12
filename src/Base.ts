@@ -85,7 +85,10 @@ const softDeletes = (field: any): boolean => {
 const deletedPaths = (instance: any): string[] => {
   const paths: string[] = [];
   if (instance.path && instance.$deleted) paths.push(instance.path);
-  instance.each((field: any) => field.$deleted && paths.push(field.path));
+  instance.each(
+    (field: any) =>
+      field.$deletedFlag && field.$deleted && paths.push(field.path),
+  );
   return paths;
 };
 export default abstract class Base<
@@ -864,7 +867,7 @@ export default abstract class Base<
             }
             // an array of values reads deleted when all its items are: the
             // items are output one by one
-            if (field.$deleted) {
+            if (field.$deletedFlag && field.$deleted) {
               delete obj[field.key];
               const $output = output(field);
               if ($output !== undefined) obj[field.key] = $output;
@@ -1432,7 +1435,8 @@ export default abstract class Base<
     // the soft-deleted fields are removed
     const $deleted: any[] = [];
     this.each((field: any) => {
-      if (!field.$deleted || !softDeleteEnabled(field)) return;
+      if (!field.$deletedFlag || !field.$deleted) return;
+      if (!softDeleteEnabled(field)) return;
       if ($deleted.some(($f) => field.path.startsWith(`${$f.path}.`))) return;
       $deleted.push(field);
     });
@@ -1443,6 +1447,8 @@ export default abstract class Base<
     this.captureInitials();
     this.clearInteraction();
     this.each((field: any) => {
+      // a flag that no longer holds (the field has other data now) is dropped
+      if (field.$deletedFlag && !field.$deleted) field.$deleted = false;
       field.clearInteraction();
       field.initCommittedSnapshot();
     });

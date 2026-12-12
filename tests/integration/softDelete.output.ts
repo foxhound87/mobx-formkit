@@ -330,6 +330,140 @@ describe("undelete()", () => {
   });
 });
 
+describe("the soft delete flag and the data of the field", () => {
+  it("is cleared by a reload that puts another record in the row", () => {
+    const form = formWith(
+      { softDelete: true },
+      { options: { rows: { outputDeletedFields: destroy } } },
+    );
+
+    form.del("rows[0]");
+    form.del("tags[0]");
+    form.update({ rows: [{ id: 7, name: "b" }], tags: ["y"] });
+
+    expect(deletedFlags(form, "rows")).to.deep.equal([]);
+    expect(deletedFlags(form, "tags")).to.deep.equal([]);
+    expect(form.values()).to.deep.equal({
+      rows: [{ id: 7, name: "b" }],
+      tags: ["y"],
+    });
+  });
+
+  it("keeps the saved rows with update(values).markPristine()", () => {
+    const form = formWith({ softDelete: true, outputDeletedFields: destroy });
+
+    form.del("rows[0]");
+    form.update({ rows: [{ id: 7, name: "b" }] }).markPristine();
+
+    expect(form.values().rows).to.deep.equal([{ id: 7, name: "b" }]);
+    expect(form.isDirty).to.equal(false);
+  });
+
+  it("is cleared by other data written into the row with any method", () => {
+    const writes = [
+      (form: any) => form.$("rows").update({ 0: { id: 9 } }),
+      (form: any) => form.$("rows[0]").update({ name: "z" }),
+      (form: any) => form.$("rows[0].name").set("z"),
+      (form: any) => form.$("rows[0]").set("value", { id: 9, name: "z" }),
+      (form: any) => {
+        form.$("rows[0].name").value = "z";
+      },
+    ];
+
+    writes.forEach((write) => {
+      const form = formWith({ softDelete: true });
+
+      form.del("rows[0]");
+      write(form);
+
+      expect(deletedFlags(form, "rows")).to.deep.equal([]);
+    });
+  });
+
+  it("holds while the row keeps its data", () => {
+    const form = formWith({ softDelete: true, outputDeletedFields: destroy });
+
+    form.del("rows[0]");
+    form.update(values());
+    form.update({ tags: ["z"] });
+
+    expect(deletedFlags(form, "rows")).to.deep.equal(["0"]);
+    expect(form.values().rows).to.deep.equal([
+      { id: 1, _destroy: true },
+      { id: 7, name: "b" },
+    ]);
+  });
+
+  it("is dropped by markPristine() once it no longer holds", () => {
+    const form = formWith({ softDelete: true });
+
+    form.del("rows[0]");
+    form.$("rows[0].name").set("z");
+    form.markPristine();
+    form.$("rows[0].name").set("a");
+
+    expect(deletedFlags(form, "rows")).to.deep.equal([]);
+  });
+
+  it("follows the data with softDelete set on the array or the row", () => {
+    const onArray = formWith({}, { options: { rows: { softDelete: true } } });
+    const onRow = new Form({
+      fields: [
+        {
+          name: "rows",
+          fields: [
+            {
+              name: "0",
+              options: { softDelete: true },
+              fields: [{ name: "id", value: 1 }],
+            },
+          ],
+        },
+      ],
+    });
+
+    [onArray, onRow].forEach((form: any) => {
+      form.del("rows[0]");
+      expect(deletedFlags(form, "rows")).to.deep.equal(["0"]);
+
+      form.$("rows[0].id").set(9);
+      expect(deletedFlags(form, "rows")).to.deep.equal([]);
+    });
+  });
+
+  it("stays a plain prop without soft delete", () => {
+    const form = formWith();
+
+    form.$("rows[0]").set("deleted", true);
+    form.$("rows[0].name").set("z");
+
+    expect(deletedFlags(form, "rows")).to.deep.equal(["0"]);
+  });
+
+  it("holds for a field declared deleted in the setup", () => {
+    const form = new Form(
+      {
+        fields: [
+          {
+            name: "rows",
+            fields: [
+              { name: "0", deleted: true, fields: [{ name: "id", value: 1 }] },
+              { name: "1", fields: [{ name: "id", value: 7 }] },
+            ],
+          },
+        ],
+      },
+      { options: { softDelete: true, outputDeletedFields: destroy } },
+    );
+
+    expect(deletedFlags(form, "rows")).to.deep.equal(["0"]);
+    expect(form.values().rows).to.deep.equal([
+      { id: 1, _destroy: true },
+      { id: 7 },
+    ]);
+  });
+});
+
 describe("soft-deleted rows and the form lifecycle", () => {
   it("reset() undeletes the rows", () => {
     const form = formWith({ softDelete: true });

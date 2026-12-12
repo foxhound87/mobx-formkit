@@ -480,6 +480,7 @@ form.$("rows").undelete(1);
 - `map()`, `each()`, `reduce()` and `size` include soft-deleted fields: skip them with the `deleted` prop (`rows.map((row) => !row.deleted && ...)`). For an empty state, `rows.map((row) => row.deleted).every(Boolean)` is true when no row is shown
 - validation skips soft-deleted fields unless `validateDeletedFields` is on; `undelete()` validates the field as a changed one (`validateOnChange`, `validateOnChangeAfterInitialBlur`, `validateOnChangeAfterSubmit`) and, like `del()`, throws for a missing key unless `strictDelete` is off
 - `reset()` undeletes, `restore()` undeletes the fields deleted after the `commit()`, `markPristine()` removes the soft-deleted fields
+- With `softDelete` on, the flag holds only while the field keeps the value it had at `del()`: writing other data into it by any method makes it live again (so a reload that puts another record at the same index never inherits the flag)
 
 ### 5.5 Clear / Reset
 
