@@ -9,7 +9,7 @@ import {
   autorun,
   runInAction,
 } from "mobx";
-import { makeObservable } from "./compat";
+import { makeObservable, observableRef } from "./compat";
 import { isEmpty, isEqual, isNil, isPlainObject, debounce, omit } from "lodash";
 import Base from "./Base";
 
@@ -248,7 +248,7 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
       $focused: observable,
       $blurred: observable,
       $deletedFlag: observable,
-      $deletedValue: observable.ref,
+      $deletedValue: observableRef,
       $deleted: computed,
       showError: observable,
       errorSync: observable,

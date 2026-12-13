@@ -5,6 +5,12 @@ import * as mobx from "mobx";
 // named import never fails at link time (MISSING_EXPORT) with MobX 7.
 const M = mobx as any;
 
+/**
+ * `observable.ref` as an annotation: MobX 5/6 expose it as `observable.ref`,
+ * MobX 7 as the `observableRef` named export.
+ */
+export const observableRef = M.observableRef ?? M.observable.ref;
+
 type Annotations = Record<string, any>;
 
 /**
@@ -96,7 +102,7 @@ function fallbackMakeObservable(target: any, annotations: Annotations): any {
   members.forEach(([key, annotation]) => {
     if (isComputed(annotation)) decorators[key] = M.computed;
     else if (isAction(annotation)) decorators[key] = M.action;
-    else if (annotation === M.observable.ref) decorators[key] = M.observable.ref;
+    else if (annotation === observableRef) decorators[key] = observableRef;
     else decorators[key] = M.observable;
   });
 
