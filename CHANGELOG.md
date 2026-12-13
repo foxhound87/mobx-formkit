@@ -1,3 +1,14 @@
+## Unreleased
+
+### Fixes
+
+- fix: with `softDelete` on, the soft delete flag holds only while the field keeps the value it had when it was deleted. Once other data is written in its place, by any method (`update()`, `set()`, `.value =`, a nested field), the field is live again, and `markPristine()` drops the flag. Before, the flag stayed on the index, so after `del('rows[0]')` a reload such as `form.update(saved).markPristine()` put the next record in row 0 still flagged: `markPristine()` removed it and `values()` sent it with the `outputDeletedFields` output. **Behavior change:** writing other data into a soft-deleted field undeletes it
+- fix: with `validateDeletedFields` off (the default), the fields nested in a soft-deleted field are not validated either, and a soft `del()` clears the errors the field showed. Before, only the flagged field was skipped: the nested fields of a deleted row kept running their rules (a `required` field blocked the submit), and errors shown before the delete kept the form invalid
+
+### Upgrade notes
+
+- **Code that writes to every row should skip the soft-deleted ones.** A loop that sets a value on each row (a currency or total recalculation, a reorder) now undeletes the deleted rows it changes, and they are sent as live rows again. Skip them with `row.deleted`.
+
 ## 1.6.0 (2026-12-11)
 
 ### Features

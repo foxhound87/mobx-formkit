@@ -197,7 +197,8 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
   $disabled: boolean = false;
   $focused: boolean = false;
   $blurred: boolean = false;
-  $deleted: boolean = false;
+  $deletedFlag: boolean = false;
+  $deletedValue: any = undefined;
   $autoFocus: boolean = false;
   $inputMode: string | undefined = undefined;
   $ref: any = undefined;
@@ -246,7 +247,9 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
       $disabled: observable,
       $focused: observable,
       $blurred: observable,
-      $deleted: observable,
+      $deletedFlag: observable,
+      $deletedValue: observable.ref,
+      $deleted: computed,
       showError: observable,
       errorSync: observable,
       errorAsync: observable,
@@ -302,6 +305,8 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
     this.setupField(key, path, struct, data, props, update);
     // this.checkValidationPlugins();
     this.initNestedFields(data, update);
+    // a field declared deleted records its value once its nested fields exist
+    if (this.$deletedFlag) this.$deleted = true;
 
     // the restore reference starts from the reset target of the fields
     this.initCommittedSnapshot();
@@ -590,9 +595,29 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
       : this.$touched;
   }
 
+  /**
+    With soft delete on, the flag holds only while the field keeps the value
+    it had when it was deleted: once other data is written in its place (a
+    reload after a save, another record at the same index), the field is live
+    again, whichever method wrote the data. Without soft delete the flag is a
+    plain prop.
+   */
+  get $deleted(): boolean {
+    if (!this.$deletedFlag) return false;
+    if (!this.state.options.getDeleteOption(OptionsEnum.softDelete, this)) {
+      return true;
+    }
+    return isEqual(this.$deletedValue, toJS(this.value));
+  }
+
+  set $deleted(deleted: boolean) {
+    this.$deletedFlag = deleted;
+    this.$deletedValue = deleted ? toJS(this.value) : undefined;
+  }
+
   get deleted(): boolean {
     // an explicit flag on the field itself always wins
-    if (this.$deleted) return true;
+    if (this.$deletedFlag && this.$deleted) return true;
     return this.hasNestedFields ? this.check(FieldPropsEnum.deleted, true) : false;
   }
 
