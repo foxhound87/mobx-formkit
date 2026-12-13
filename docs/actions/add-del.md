@@ -104,7 +104,9 @@ With the `softDelete` option enabled the field is only flagged as deleted (`dele
 
 ### Soft delete
 
-With `softDelete` the field stays in the form and `del()` flags it instead of removing it. Soft-deleted fields are left out of `values()`, skipped by validation (unless `validateDeletedFields` is on) and still counted by `size`, `each()`, `map()` and `reduce()` — skip them with the `deleted` prop.
+With `softDelete` the field stays in the form and `del()` flags it instead of removing it. Soft-deleted fields are left out of `values()`, skipped by validation, with the fields nested in them (unless `validateDeletedFields` is on), and still counted by `size`, `each()`, `map()` and `reduce()` — skip them with the `deleted` prop. A soft `del()` also clears the errors the field was showing.
+
+The flag holds only while the field keeps the values it had when it was deleted: writing other data into it, by any method (`update()`, `set()`, `.value =`, a nested field), makes it live again. After a soft delete, a reload that puts a different record at the same index does not inherit the flag. **Code that writes to every row** (a currency or total recalculation, a reorder) should skip the deleted ones with `row.deleted`, or they are sent as live rows again.
 
 ```javascript
 new Form({ struct: ['rows[].id', 'rows[].name'], values, options: {
