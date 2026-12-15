@@ -26,6 +26,7 @@ import { FieldInterface } from "./models/FieldInterface";
 import {
   props,
   allowedProps,
+  hasProps,
   checkPropOccurrence,
   throwError,
   isArrayOfObjects,
@@ -955,9 +956,28 @@ export default abstract class Base<
     Set Fields Props
    */
   set(prop: any, data?: any): void {
+    // set(prop, undefined) names a prop; set(value) passes the value alone
+    const isPropCall =
+      typeof prop === "string" &&
+      (data !== void 0 ||
+        (arguments.length > 1 &&
+          hasProps(AllowedFieldPropsTypes.editable, [prop])));
+
     // UPDATE CUSTOM PROP
-    if (typeof prop === "string" && data !== void 0) {
+    if (isPropCall) {
       allowedProps(AllowedFieldPropsTypes.editable, [prop]);
+
+      if (prop === FieldPropsEnum.value && data === void 0) {
+        data = defaultValue({
+          fallbackValueOption: this.state.options.get(
+            OptionsEnum.fallbackValue,
+            this,
+          ),
+          value: (this as any).$value,
+          nullable: (this as any).$nullable,
+          type: (this as any).type,
+        });
+      }
 
       const isPlain = (
         [FieldPropsEnum.hooks, FieldPropsEnum.handlers] as string[]
