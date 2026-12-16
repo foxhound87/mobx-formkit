@@ -1,3 +1,9 @@
+## Unreleased
+
+### Fixes
+
+- fix: `set(prop, undefined)` sets the prop to `undefined`, and `set('value', undefined)` and `set(undefined)` empty the value to what `clear()` writes for the field (`""`, or `0`, `false`, `null` by type). Before, an explicit `undefined` was read as the one-argument `set(value)`, so the prop name became the value: `set('value', undefined)` wrote `"value"`, `set('label', undefined)` wrote `"label"`, and `add({ day: undefined })` gave `day: "value"`. A string that names no editable prop is still read as the value
+
 ## 1.6.1 (2026-12-13)
 
 ### Fixes
