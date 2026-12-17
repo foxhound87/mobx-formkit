@@ -1,3 +1,10 @@
+## Unreleased
+
+### Fixes
+
+- fix: removing a field cancels the pending debounced validation of the field and its nested fields, wherever the removal happens: `update()` or `onChange()` with a shorter array, `clear()` or `reset()` on an array container, and `markPristine()` removing a soft-deleted field. Before, only `del()` cancelled it, so a row removed while its validation was pending was validated after the removal and rejected with `Validation Error: Invalid Field Instance`
+- fix: a hard `del()` cancels only the pending validation of the deleted field and its nested fields. Before, it cancelled the pending validation of every field in the container, so a sibling changed just before the delete was not validated until its next change
+
 ## 1.6.2 (2026-12-16)
 
 ### Fixes

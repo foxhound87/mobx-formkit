@@ -27,6 +27,8 @@ import {
   props,
   allowedProps,
   hasProps,
+  cancelDebouncedValidation,
+  deleteField,
   checkPropOccurrence,
   throwError,
   isArrayOfObjects,
@@ -707,7 +709,7 @@ export default abstract class Base<
             if (Number($f.name) > n) {
               $field.$changed++;
               $field.state.form.$changed++;
-              $field.fields.delete($f.name);
+              deleteField($field, $f.name);
             }
           });
         }
@@ -1353,7 +1355,7 @@ export default abstract class Base<
     // remove the nested fields which are not in the new values
     getObservableMapValues($field.fields).forEach(($f: any) => {
       if (Number($f.name) >= values.length) {
-        $field.fields.delete($f.name);
+        deleteField($field, $f.name);
         resized = true;
       }
     });
@@ -1460,10 +1462,7 @@ export default abstract class Base<
       if ($deleted.some(($f) => field.path.startsWith(`${$f.path}.`))) return;
       $deleted.push(field);
     });
-    $deleted.forEach((field) => {
-      field.debouncedValidation?.cancel();
-      field.container().fields.delete(field.key);
-    });
+    $deleted.forEach((field) => deleteField(field.container(), field.key));
     this.captureInitials();
     this.clearInteraction();
     this.each((field: any) => {
@@ -1538,15 +1537,13 @@ export default abstract class Base<
       field.set(FieldPropsEnum.deleted, true);
       // a soft-deleted field is not validated, so the errors it showed before
       // the delete would otherwise stay and keep the form invalid
-      field.debouncedValidation?.cancel();
-      field.each((nested: any) => nested.debouncedValidation?.cancel());
+      cancelDebouncedValidation(field);
       field.resetValidation(true);
       return;
     }
 
-    container.each((field: any) => field.debouncedValidation.cancel());
     execEvent && this.execHook(FieldPropsEnum.onDel);
-    return container.fields.delete(lastKey);
+    return deleteField(container, lastKey);
   }
 
   /**

@@ -208,6 +208,24 @@ const $try = (...args: any[]) => {
   return undefined;
 };
 
+/**
+  Cancels the pending debounced validation of a field and its nested fields
+*/
+const cancelDebouncedValidation = (field: any): void => {
+  field.debouncedValidation?.cancel();
+  field.each((nested: any) => nested.debouncedValidation?.cancel());
+};
+
+/**
+  Removes a nested field from its container. Its pending debounced
+  validations are cancelled, since they would run on a removed field.
+*/
+const deleteField = (container: any, key: any): boolean => {
+  const field = container.fields.get(key);
+  if (field) cancelDebouncedValidation(field);
+  return container.fields.delete(key);
+};
+
 export {
   props,
   checkObserve,
@@ -235,4 +253,6 @@ export {
   $try,
   getObservableMapKeys,
   getObservableMapValues,
+  cancelDebouncedValidation,
+  deleteField,
 };
