@@ -22,6 +22,7 @@ import {
   isArrayFromStruct,
   getObservableMapValues,
   cloneValues,
+  deleteField,
 } from "./utils";
 
 import { parseInput, parseCheckOutput, defaultValue } from "./parser";
@@ -965,7 +966,7 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
     if (this.isArrayContainer(this.path ?? "") && Array.isArray(this.value)) {
       // an array container is emptied: the nested fields are removed
       getObservableMapValues(this.fields).forEach(($f: any) =>
-        this.fields.delete($f.name),
+        deleteField(this, $f.name),
       );
     } else {
       deep && this.each((field: FieldInterface) => field.clear(deep));
@@ -1007,7 +1008,7 @@ export default class Field<T = any> extends Base<Record<string, any>> implements
         $fields.length === $values.length &&
         $fields.every(($f: any, i: number) => isEqual($f.value, $values[i]));
       if (!$match) {
-        $fields.forEach(($f: any) => this.fields.delete($f.name));
+        $fields.forEach(($f: any) => deleteField(this, $f.name));
         $values.forEach((value, index) =>
           this.createField(
             isPlainObject(value) ? value : { [FieldPropsEnum.value]: value },
