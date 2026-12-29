@@ -52,7 +52,7 @@ class DVR<TValidator = any>
     forIn(validation.rules[field.path ?? ""], (rule) => {
       if (
         typeof rule.value === "string" &&
-        rule.name.match(/^(required_|same|different)/)
+        rule.name.match(/^(required_(if|unless|with|with_all|without|without_all)|same|different)$/)
       ) {
         forIn(rule.value.split(","), (p, i: any) => {
           if (!rule.name.match(/^required_(if|unless)/) || i % 2 === 0) {
@@ -64,7 +64,7 @@ class DVR<TValidator = any>
         });
       } else if (
         typeof rule.value === "string" &&
-        rule.name.match(/^(before|after)/)
+        rule.name.match(/^(before|after)(_or_equal)?$/)
       ) {
         const f = this.state!.form.$(rule.value);
         if (f && f.path && f.label) {
