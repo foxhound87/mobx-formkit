@@ -1,3 +1,9 @@
+## 1.6.4 (2026-12-30)
+
+### Fixes
+
+- fix: custom DVR rules whose name starts like a built-in one (`same_or_after_moment`, `required_for_date`, `before_date`) keep their literal argument. Before, the argument was looked up as a form field and the validation threw (#583). A custom rule with such a name that takes a field path no longer gets the field label in its message
+
 ## 1.6.3 (2026-12-17)
 
 ### Fixes
