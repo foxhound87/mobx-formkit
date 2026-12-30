@@ -13,6 +13,35 @@ import yupValidator from "../../src/validators/YUP";
 import validator from "validator";
 
 describe("Validator Edge Cases", () => {
+  describe("custom DVR rules with literal arguments", () => {
+    for (const rule of [
+      "same_or_after_moment",
+      "different_from_value",
+      "required_for_date",
+      "before_date",
+      "after_date",
+    ]) {
+      it(`passes the literal to ${rule} without looking up a field`, async () => {
+        validatorjs.register(rule, (value, date) => value === date, "Wrong date");
+        const form = new Form(
+          {
+            fields: {
+              day: { value: "2026-01-01", rules: `${rule}:2026-01-02` },
+            },
+          },
+          { plugins: { dvr: dvr({ package: validatorjs }) } },
+        );
+
+        await form.validate();
+        expect(form.$("day").validationErrorStack[0]).to.equal("Wrong date");
+
+        form.$("day").set("2026-01-02");
+        await form.validate();
+        expect(form.$("day").isValid).to.be.true;
+      });
+    }
+  });
+
   describe("JOI - nested path errors", () => {
     let form: Form;
 
