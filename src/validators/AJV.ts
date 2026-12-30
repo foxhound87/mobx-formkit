@@ -108,10 +108,9 @@ class AJV<TValidator = any> implements ValidationPluginInterface<TValidator> {
 
   normalizePath(value: any): string {
     return String(value)
-      .replace(/^[./]+/, "")
-      .replace(/\]/g, "")
-      .replace(/\[/g, ".")
-      .replace(/\//g, ".");
+      .replace(/'?\]/g, "")
+      .replace(/\['?|\//g, ".")
+      .replace(/^\.+/, "");
   }
 
   findError(path: string, errors: any[]): any {
@@ -121,7 +120,7 @@ class AJV<TValidator = any> implements ValidationPluginInterface<TValidator> {
       const $dataPath = this.normalizePath(
         typeof instancePath === "string" ? instancePath : dataPath
       );
-      return $dataPath.includes($path);
+      return $dataPath === $path || $dataPath.startsWith(`${$path}.`);
     });
   }
 
