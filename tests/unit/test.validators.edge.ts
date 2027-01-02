@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import validatorjs from "validatorjs";
+import Ajv from "ajv";
 import Joi from "joi";
 import { z } from "zod";
 import * as yup from "yup";
@@ -7,6 +8,7 @@ import * as yup from "yup";
 import { Form } from "../../src";
 import dvr from "../../src/validators/DVR";
 import vjf from "../../src/validators/VJF";
+import ajv from "../../src/validators/AJV";
 import joiValidator from "../../src/validators/JOI";
 import zodValidator from "../../src/validators/ZOD";
 import yupValidator from "../../src/validators/YUP";
@@ -40,6 +42,89 @@ describe("Validator Edge Cases", () => {
         expect(form.$("day").isValid).to.be.true;
       });
     }
+  });
+
+  describe("AJV - errors of other fields", () => {
+    const text = { type: "string", minLength: 6 };
+
+    it("should not put the error of a field on one whose path is part of it", async () => {
+      const schema = {
+        type: "object",
+        properties: {
+          password: text,
+          passwordConfirm: text,
+          name: text,
+          user: { type: "object", properties: { name: text } },
+          team: {
+            type: "object",
+            properties: { user: { type: "object", properties: { name: text } } },
+          },
+          tags: { type: "array", items: text },
+        },
+      };
+
+      const form = new Form(
+        {
+          fields: [
+            "password",
+            "passwordConfirm",
+            "name",
+            "user",
+            "user.name",
+            "team",
+            "team.user",
+            "team.user.name",
+            "tags",
+            "tags[]",
+          ],
+          values: {
+            password: "secret1",
+            passwordConfirm: "x",
+            name: "Alice Smith",
+            user: { name: "Alice Smith" },
+            team: { user: { name: "x" } },
+            tags: Array.from({ length: 11 }, (_, i) => (i === 10 ? "x" : "long enough")),
+          },
+        },
+        { plugins: { ajv: ajv({ package: Ajv, schema }) } },
+      );
+      await form.validate({ showErrors: true });
+
+      for (const path of ["password", "name", "user", "user.name", "tags.1"]) {
+        expect(form.$(path).error, path).to.be.null;
+      }
+      for (const path of ["passwordConfirm", "team", "team.user", "team.user.name", "tags", "tags.10"]) {
+        expect(form.$(path).error, path).to.contain("must NOT have fewer than 6 characters");
+      }
+    });
+
+    it("should read the paths of Ajv 6", async () => {
+      class Ajv6 {
+        compile() {
+          const errors = [
+            { dataPath: "['first-name']", message: "is short" },
+            { dataPath: ".rows[1]['last-name']", message: "is short" },
+          ];
+          return Object.assign(() => false, { errors });
+        }
+      }
+
+      const form = new Form(
+        {
+          fields: ["first-name", "name", "rows", "rows[]", "rows[].last-name"],
+          values: { rows: [{ "last-name": "a" }, { "last-name": "b" }] },
+        },
+        { plugins: { ajv: ajv({ package: Ajv6, schema: {} }) } },
+      );
+      await form.validate({ showErrors: true });
+
+      for (const path of ["name", "rows.0", "rows.0.last-name"]) {
+        expect(form.$(path).error, path).to.be.null;
+      }
+      for (const path of ["first-name", "rows", "rows.1", "rows.1.last-name"]) {
+        expect(form.$(path).error, path).to.contain("is short");
+      }
+    });
   });
 
   describe("JOI - nested path errors", () => {
